@@ -8,8 +8,22 @@
 .include "I2C.i"
 
 .section .vector, "a"
-    .word 0x20020000        @ SP value
+    .word _estack        @ SP value
     .word Reset_Handler+1   @ Reset handler address + 1(Thumb mode)
+    .word exce_NMI+1
+    .word exce_HARD_FAULT+1
+    .word exce_MEM_FAULT+1
+    .word exce_BUS_FAULT+1
+    .word exce_USAGE_FAULT+1
+    .space 16
+    .word exce_SVCall+1
+    .space 8
+    .word exce_PendSV+1
+    .word exce_Systick+1
+
+    .rept 86                     @ IRQ0 ... IRQ85
+    .word Default_IRQ+1
+    .endr
 
 .section .text, "ax"
     .global Reset_Handler
@@ -67,6 +81,17 @@
             BIC R1, R2
             LDR R2, =((1<<22) | (0x4) | (0xA8 << 6) | (0x1 << 16) | (0x7 << 24)) @ set all required values
             ORR R1, R2
+            STR R1, [R0]
+
+            @ Configure PCLK2 (84 MHz)
+                @ in reset value PCLK2 = AHB clock
+
+            @ Configure PCLK1 (42 MHz)
+                @ PPRE1 = 2 (100), bits 12:10 in RCC_CFGR
+            LDR R0, =(RCC_BASE + RCC_CFGR)
+            LDR R1, [R0]
+            BIC R1, R1, #(7 << 10)
+            ORR R1, R1, #(4 << 10)
             STR R1, [R0]
 
             @ PLL Enable
@@ -129,6 +154,18 @@
             ORR R1, R1, #(0x5) @ Enable Systick and set clock source to internal
             STR R1, [R0]
 
+            @ Enable FPU
+                LDR R0, =(CPACR)
+                LDR R1, [R0]
+                ORR R1, R1, #(0xF << 20)
+                STR R1, [R0]
+                DSB @ wait for write to complete
+                ISB @ Flush pipeline
+
+                vmov S0,R1
+
+            @ Startup code
+                BL startup_init
 
             @ GPIOB CLOCK ENABLE
                 @ RCC Base address = 0x4002 3800
@@ -185,33 +222,82 @@
 
             
             @ READ WHO AM I
-            MPU6050_RECEIVE 1 0x75
+            MPU6050_RECEIVE 0x75
             USART_SEND "WHO AM I: "
             USART_SEND_NUM R0
             USART_SEND "\r\n"
 
             MOV R0, #(0xA5)
-            MPU6050_SEND R0 1 0x19
+            MPU6050_SEND R0 0x19
             SYSTICK_SLEEP 1000
 
-            MPU6050_RECEIVE 1 0x19
+            MPU6050_RECEIVE 0x19
             USART_SEND "VALUE CHECK: "
             USART_SEND_NUM R0
             USART_SEND "\r\n"
 
             BL mpu6050_init
-            
+
+            BL main
 
             ACCEL_LOOP:
                 SYSTICK_SLEEP 1000
                 CLEAR_USART
-                MPU6050_RECEIVE 1 0x3F
+
+                MPU6050_RECEIVE MPU6050_GYRO_XOUT_H
                 MOV R1, R0
                 LSL R1, R1, #(0x8)
-                MPU6050_RECEIVE 1 0x40
+                MPU6050_RECEIVE MPU6050_GYRO_XOUT_L
+                ORR R1, R0
+                USART_SEND "GYRO X: "
+                USART_SEND_NUM R1
+                USART_SEND "\r\n\r\n"
+
+                MPU6050_RECEIVE MPU6050_GYRO_YOUT_H
+                MOV R1, R0
+                LSL R1, R1, #(0x8)
+                MPU6050_RECEIVE MPU6050_GYRO_YOUT_L
+                ORR R1, R0
+                USART_SEND "GYRO Y: "
+                USART_SEND_NUM R1
+                USART_SEND "\r\n\r\n"
+
+                MPU6050_RECEIVE MPU6050_GYRO_ZOUT_H
+                MOV R1, R0
+                LSL R1, R1, #(0x8)
+                MPU6050_RECEIVE MPU6050_GYRO_ZOUT_L
+                ORR R1, R0
+                USART_SEND "GYRO Z: "
+                USART_SEND_NUM R1
+                USART_SEND "\r\n\r\n"
+
+
+                MPU6050_RECEIVE MPU6050_ACCEL_XOUT_H
+                MOV R1, R0
+                LSL R1, R1, #(0x8)
+                MPU6050_RECEIVE MPU6050_ACCEL_XOUT_L
+                ORR R1, R0
+                USART_SEND "ACCEL X: "
+                USART_SEND_NUM R1
+                USART_SEND "\r\n\r\n"
+
+                MPU6050_RECEIVE MPU6050_ACCEL_YOUT_H
+                MOV R1, R0
+                LSL R1, R1, #(0x8)
+                MPU6050_RECEIVE MPU6050_ACCEL_YOUT_L
+                ORR R1, R0
+                USART_SEND "ACCEL Y: "
+                USART_SEND_NUM R1
+                USART_SEND "\r\n\r\n"
+
+                MPU6050_RECEIVE MPU6050_ACCEL_ZOUT_H
+                MOV R1, R0
+                LSL R1, R1, #(0x8)
+                MPU6050_RECEIVE MPU6050_ACCEL_ZOUT_L
                 ORR R1, R0
                 USART_SEND "ACCEL Z: "
                 USART_SEND_NUM R1
+                USART_SEND "\r\n\r\n"
             B ACCEL_LOOP
 
             USART_SEND "\r\n"
@@ -220,8 +306,19 @@
 
             hang:
                 B hang
+
+        .global Default_IRQ
+        .type Default_IRQ, %function
+        .thumb_func
+            Default_IRQ:
+                PUSH {R0,LR}
+                MRS R0, IPSR @ which IRQ is fired
+                SUB R0, R0, #16
+                BL exce_Default_IRQ
+                POP {R0,LR}
+                BX LR
                     
-        @ Input R5 = Delay in ms
+        @ Input R0 = Delay in ms
         .global systick_delay
         .type systick_delay, %function
         .thumb_func
@@ -232,7 +329,7 @@
                 LDR R4, [R3]
                 ANDS R4, R4, #(1<<16)
                 BEQ wait
-                SUBS R5, R5, #0x1
+                SUBS R0, R0, #0x1
                 BNE wait
                 POP {R3, R4, R5}
                 BX LR

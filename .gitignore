@@ -12,6 +12,8 @@ MetalBird_v2/~MetalBird_v2.kicad_pro.kicad_pro.lck
 MetalBird_v2/~MetalBird_v2.kicad_pro.kicad_sch.lck
 MetalBird_v2/.history
 firmware/Metal-Bird.Cubex
+firmware/play
+firmware/bare-metal/study
 *.bin
 *.elf
 *.o

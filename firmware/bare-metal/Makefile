@@ -1,25 +1,47 @@
 PROGRAM_BIN = program.bin
 BAUD_RATE = 115200
 
+ASM = arm-none-eabi-as
+GCC = arm-none-eabi-gcc
+
+# Flags
+ASMFLAGS = -g -mcpu=cortex-m4 -mthumb
+CFLAGS = -c -mcpu=cortex-m4 -Wall -Wextra -lgcc -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -O0 -g
+
+# Files
+OBJS = vector.o usart_debug.o I2C.o mpu6050.o pwm.o startup.o main.o exception.o
+
 all : $(PROGRAM_BIN)
 
 $(PROGRAM_BIN) : program.elf
 	arm-none-eabi-objcopy -O binary $< $@
 
-program.elf : vector.o usart_debug.o I2C.o mpu6050.o
-	arm-none-eabi-ld -T linker.ld vector.o usart_debug.o I2C.o mpu6050.o -o $@
+program.elf : $(OBJS)
+	arm-none-eabi-ld -T linker.ld $(OBJS) -o $@
+
+exception.o : exception.c
+	$(GCC) $(CFLAGS) $< -o $@
+
+main.o : main.c
+	$(GCC) $(CFLAGS) $< -o $@
+
+startup.o : startup.c
+	$(GCC) $(CFLAGS) $< -o $@
+
+pwm.o : pwm.s
+	$(ASM) $(ASMFLAGS) $< -o $@
 
 mpu6050.o : mpu6050.s
-	arm-none-eabi-as -mcpu=cortex-m4 -mthumb $< -o $@
+	$(ASM) $(ASMFLAGS) $< -o $@
 
 I2C.o : I2C.s
-	arm-none-eabi-as -mcpu=cortex-m4 -mthumb $< -o $@
+	$(ASM) $(ASMFLAGS) $< -o $@
 
 usart_debug.o : usart_debug.s
-	arm-none-eabi-as -mcpu=cortex-m4 -mthumb $< -o $@
+	$(ASM) $(ASMFLAGS) $< -o $@
 
 vector.o : vector.s
-	arm-none-eabi-as -mcpu=cortex-m4 -mthumb $< -o $@
+	$(ASM) $(ASMFLAGS) $< -o $@
 
 run: $(PROGRAM_BIN)
 	st-flash write $(PROGRAM_BIN) 0x08000000
@@ -35,6 +57,15 @@ clean:
 
 debug:
 	kgx -- bash -c "stty -F /dev/ttyUSB0 115200 raw -echo clocal -crtscts && picocom --noinit /dev/ttyUSB0; exec bash" &
+
+gdb: program.elf $(PROGRAM_BIN)
+	st-flash write $(PROGRAM_BIN) 0x08000000
+	sleep 1
+	st-flash reset
+	sleep 1
+	kgx -- bash -c "st-util; exec bash" &
+	sleep 1
+	kgx -- bash -c "gdb -x mb.gdb program.elf; exec bash" &
 
 reset:
 	st-flash reset

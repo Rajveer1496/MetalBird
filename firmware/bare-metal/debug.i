@@ -4,18 +4,18 @@
         .string "\string"
         .balign 4
     .previous
-    PUSH {R5, LR}
-    LDR R5, =msgx_usart\@
+    PUSH {R0, LR}
+    LDR R0, =msgx_usart\@
     BL usart1_str_send
-    POP {R5, LR}
+    POP {R0, LR}
 .endm
 
 .macro USART_SEND_NUM num_reg:req
     USART_SEND "0x"
-    PUSH {R5, LR}
-    MOV R5, \num_reg
+    PUSH {R0, LR}
+    MOV R0, \num_reg
     BL usart1_num_send
-    POP {R5, LR}
+    POP {R0, LR}
 .endm
 
 .macro UDEBUG msg

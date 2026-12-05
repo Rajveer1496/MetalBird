@@ -25,16 +25,16 @@ provides for a more accurate clock source
     .thumb_func
         mpu6050_init:
             PUSH {R0-R5}
-            MPU6050_RECEIVE 1 0x75
+            MPU6050_RECEIVE MPU6050_WHO_AM_I
             CMP R0, #(0x68)
             BNE mpu6050_init_fail
 
             MOV R0, #(0x80) @ 7th bit set -> reset
-            MPU6050_SEND R0 1 0x6B
+            MPU6050_SEND R0 MPU6050_PWR_MGMT_1
             SYSTICK_SLEEP MPU6050_POWER_UP_TIME
 
             MOV R0, #(0x1)  @ Select X axis gyro as clock source
-            MPU6050_SEND R0 1 0x6B
+            MPU6050_SEND R0 MPU6050_PWR_MGMT_1
             SYSTICK_SLEEP MPU6050_REG_UP_TIME_MAX
 
         B mpu6050_init_done

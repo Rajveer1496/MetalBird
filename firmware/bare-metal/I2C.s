@@ -113,7 +113,7 @@ Controller receiver:
     BEQ \done_label @ exit function if ACK failed
 .endm
 
-.macro I2C2_RxNE_WAIT
+.macro I2C2_RxNE_WAIT               @ CAN BE DEAD LOCK - ONLY SUCESS FLAG CHECKING-------------------------------------
     @ RxNE bit in SR1 = 6
     PUSH {R0,R1}
     I2C2_RxNE_WAIT_LOOP_\@:
@@ -124,11 +124,11 @@ Controller receiver:
     POP {R0,R1}
 .endm
 
-.macro I2C2_DR_WRITE reg:req
+.macro I2C2_DR_WRITE reg:req done_label:req
     PUSH {R0-R4,LR}
     MOV R2, \reg
     @ Check for Data reg empty (TxE = 1)
-    I2C2_DR_EMPTY_TXE_WAIT "i2c_mpu6050_send_done"
+    I2C2_DR_EMPTY_TXE_WAIT \done_label
 
     @ Data bits = 7:0
     LDR R0, =(I2C2_BASE + I2C_DR)
@@ -141,7 +141,7 @@ Controller receiver:
     ORR R1, R2
     STR R1, [R0]                @ Write to I2C_DR
 
-    I2C2_DR_EMPTY_TXE_WAIT "i2c_mpu6050_send_done"  @ Wait for DR to empty (transfer complete)
+    I2C2_DR_EMPTY_TXE_WAIT \done_label  @ Wait for DR to empty (transfer complete)
     POP {R0-R4,LR}
 .endm
 
@@ -177,7 +177,7 @@ Controller receiver:
         ORR R1, R1, #(1<<8)
         STR R1, [R0]
 
-    @ Wait for start Bit
+    @ Wait for start Bit                    @ CAN BE DEAD LOCK - ONLY SUCESS FLAG CHECKING-------------------------------------------------------
         LDR R0, =(I2C2_BASE + I2C_SR1)
         I2C2_SB_WAIT_\@:
         LDR R1, [R0]
@@ -188,12 +188,14 @@ Controller receiver:
 .endm
 
 .macro I2C2_SET_STOP_BIT
+    PUSH {R0-R2,LR}
     @ send Stop condition
         @ Stop bit = 9 (In Controller mode: 0: No Stop generation. 1: Stop generation after the current byte transfer or after the current Start condition is sent.)
     LDR R0, =(I2C2_BASE + I2C_CR1)
     LDR R1, [R0]
     ORR R1, #(1<<9)
     STR R1, [R0]
+    POP {R0-R2,LR}
 .endm
 
 .section .text, "ax"
@@ -586,7 +588,6 @@ Controller receiver:
 
             @ USART_SEND "MPU_RECIVE START\r\n"
             @ R0 = Data Output
-            @ R7 = Data Size (in Bytes)
             @ R8 = MPU6050 register address
 
             PUSH {R1-R6}
@@ -609,12 +610,12 @@ Controller receiver:
             SYSTICK_SLEEP 10
 
             @ Send mpu's address byte in I2C_DR Register
-            I2C2_ADDR_SEND R5 0x0
+            I2C2_ADDR_SEND R5 0x0   @ Write mode
             @ Clear ADDR bit
             I2C2_ADDR_CLEAR_N_WAIT "i2c_mpu6050_receive_done"
 
             @ Send MPU6050's Register in I2C_DR
-            I2C2_DR_WRITE R8
+            I2C2_DR_WRITE R8 "i2c_mpu6050_receive_done"
 
         @ 2. Reading from MPU6050
 
@@ -622,23 +623,17 @@ Controller receiver:
             I2C2_SET_START_BIT
 
             @ Send mpu's address byte in I2C_DR Register
-            I2C2_ADDR_SEND R5 0x1
+            I2C2_ADDR_SEND R5 0x1   @ Read mode
 
-                @ If it is single byte transfer ACK must be disabled before Clearing ADDR
-                CMP R7, #1  @ if only 1 data byte is to be transfered
-                BNE I2C_RECEIVE_MORE_BYTES_mpu6050
-                    @ Disable ACK
-                    LDR R0, =(I2C2_BASE + I2C_CR1)
-                    LDR R1, [R0]
-                    BIC R1, R1, #(0x1 << 10)
-                    STR R1, [R0]
-
-            I2C_RECEIVE_MORE_BYTES_mpu6050:
+            @ If it is single byte transfer ACK must be disabled before Clearing ADDR
+            @ Disable ACK
+                LDR R0, =(I2C2_BASE + I2C_CR1)
+                LDR R1, [R0]
+                BIC R1, R1, #(0x1 << 10)
+                STR R1, [R0]
 
             @ Clear ADDR bit
             I2C2_ADDR_CLEAR_N_WAIT "i2c_mpu6050_receive_done"
-
-            I2C_RECEIVE_WAIT_mpu6050:
 
             @ Wait for RxNE bit
             I2C2_RxNE_WAIT
@@ -647,14 +642,6 @@ Controller receiver:
                 @ Data bits = 7:0
             LDR R0, =(I2C2_BASE + I2C_DR)
             LDR R6, [R0]
-
-            SUBS R7, R7, #1              @ Check for End of data
-                CMP R7, #0
-                BLE I2C_RECEIVE_DATA_COMPLETE_mpu6050
-
-            B I2C_RECEIVE_WAIT_mpu6050
-
-            I2C_RECEIVE_DATA_COMPLETE_mpu6050:
 
             @ send Stop condition
             I2C2_SET_STOP_BIT
@@ -673,7 +660,6 @@ Controller receiver:
     .thumb_func
         i2c_mpu6050_send:
         @ R6 = Data Input
-        @ R7 = Data Size (in Bytes)
         @ R8 = MPU6050 register address
         PUSH {R0-R5}
 
@@ -693,15 +679,15 @@ Controller receiver:
             I2C2_ADDR_CLEAR_N_WAIT "i2c_mpu6050_send_done"
 
             @ Send MPU6050's Register in I2C_DR
-            I2C2_DR_WRITE R8
+            I2C2_DR_WRITE R8 "i2c_mpu6050_send_done"
 
         @ 2. Send data
-            I2C2_DR_WRITE R6
-
-        i2c_mpu6050_send_done:
+            I2C2_DR_WRITE R6 "i2c_mpu6050_send_done"
 
         @ send Stop condition
         I2C2_SET_STOP_BIT
+        
+        i2c_mpu6050_send_done:
 
         POP {R0-R5}
         BX LR
