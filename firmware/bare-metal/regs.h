@@ -78,9 +78,61 @@ typedef struct{
     volatile uint32_t FLTR;
 } I2C_t;
 
+typedef struct {
+    volatile uint32_t CR1;      
+    volatile uint32_t CR2;      
+    volatile uint32_t SMCR;     
+    volatile uint32_t DIER;     
+    volatile uint32_t SR;       
+    volatile uint32_t EGR;      
+    volatile uint32_t CCMR1;    
+    volatile uint32_t CCMR2;    
+    volatile uint32_t CCER;     
+    volatile uint32_t CNT;      
+    volatile uint32_t PSC;      
+    volatile uint32_t ARR;      
+    volatile uint32_t RCR;      // 0x30 - TIM1 only
+    volatile uint32_t CCR1;     
+    volatile uint32_t CCR2;     
+    volatile uint32_t CCR3;     
+    volatile uint32_t CCR4;     
+    volatile uint32_t BDTR;     // 0x44 - TIM1 only
+    volatile uint32_t DCR;      
+    volatile uint32_t DMAR;     
+    volatile uint32_t OR;       // 0x50 - TIM2, TIM5, TIM11 only
+} TIMx_t;
+
+
+/*
+The DMA controller has two kinds of registers, so there's one struct for each:
+
+Shared registers: LISR, HISR, LIFCR and HIFCR exist once per controller.
+Per-stream registers: CR, NDTR, PAR, M0AR, M1AR and FCR repeat 8 times, once for each stream, always in the same order.
+*/
+typedef struct {
+    volatile uint32_t CR; 
+    volatile uint32_t NDTR;
+    volatile uint32_t PAR;
+    volatile uint32_t M0AR;
+    volatile uint32_t M1AR;
+    volatile uint32_t FCR;
+} DMA_Stream_t;
+
+typedef struct {
+    volatile uint32_t LISR;
+    volatile uint32_t HISR;
+    volatile uint32_t LIFCR;
+    volatile uint32_t HIFCR;
+    DMA_Stream_t STREAM[8];
+} DMAx_t;
+
+#define DMA1    ((DMAx_t *) 0x40026000)
+#define DMA2    ((DMAx_t *) 0x40026400)
+
 #define GPIOB ((GPIO_t *)0x40020400u)
 #define RCC ((RCC_t *)0x40023800u)
 #define USART1 ((USART_t *)0x40011000u)
 #define I2C2 ((I2C_t *)0x40005800u)
+#define TIM1 ((TIMx_t *)0x40010000u)
 
 #endif

@@ -4,6 +4,7 @@
 
 @ GPIO
 .equiv GPIOB_BASE, 0x40020400
+.equiv GPIOA_BASE, 0x40020000
 .equiv GPIO_PUPDR, 0x0C
 .equiv GPIO_OSPEEDR, 0x08
 .equiv GPIO_AFRL, 0x20
@@ -48,6 +49,13 @@
 .equiv TIMx_CCR2, 0x38
 .equiv TIMx_CCR3, 0x3C
 .equiv TIMx_CCR4, 0x40
+.equiv TIMx_CCMR1, 0x18
+.equiv TIMx_CCMR2, 0x1C
+.equiv TIMx_EGR, 0x14
+.equiv TIMx_CR1, 0x00
+.equiv TIMx_CNT, 0x24
+.equiv TIMx_CCER, 0x20
+.equiv TIMx_BDTR, 0x44
 
 
 @ Cortex-M

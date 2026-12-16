@@ -247,7 +247,7 @@
                 LDR R4, =(0xFFFFFFF << 4)
                 BIC R5, R4
 
-                CMP R5, #(0x9)
+                CMP R5, #(0xA)
                 BGE usart1_num_greater_nine
                 ADD R5, #(0x30)
                 B usart1_num_send_char

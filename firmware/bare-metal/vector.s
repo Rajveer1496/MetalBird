@@ -11,7 +11,7 @@
     .word _estack        @ SP value
     .word Reset_Handler+1   @ Reset handler address + 1(Thumb mode)
     .word exce_NMI+1
-    .word exce_HARD_FAULT+1
+    .word HARD_FAULT+1
     .word exce_MEM_FAULT+1
     .word exce_BUS_FAULT+1
     .word exce_USAGE_FAULT+1
@@ -128,6 +128,19 @@
             EORS R1, R1, #(0x2<<2)
             BNE FEED_PLL_WAIT
 
+            @ Enable FPU
+                LDR R0, =(CPACR)
+                LDR R1, [R0]
+                ORR R1, R1, #(0xF << 20)
+                STR R1, [R0]
+                DSB @ wait for write to complete
+                ISB @ Flush pipeline
+
+                @ vmov S0,R1
+
+            @ Startup code
+                BL startup_init
+
             @ SysTick setup (In CORTEX-M CPU CORE, Not in STM32)
                 @ STCSR (SysTick control and status register) address = 0xE000E010
                     @ COUNTFLAG bit = 16 (Returns 1 if timer counted to 0 since last time this was read.)
@@ -151,21 +164,9 @@
 
             LDR R0, =(SYST_CSR)
             LDR R1, [R0]
-            ORR R1, R1, #(0x5) @ Enable Systick and set clock source to internal
+            ORR R1, R1, #(0x7) @ Enable Systick and set clock source to internal and enable sys tick interrupt
             STR R1, [R0]
 
-            @ Enable FPU
-                LDR R0, =(CPACR)
-                LDR R1, [R0]
-                ORR R1, R1, #(0xF << 20)
-                STR R1, [R0]
-                DSB @ wait for write to complete
-                ISB @ Flush pipeline
-
-                vmov S0,R1
-
-            @ Startup code
-                BL startup_init
 
             @ GPIOB CLOCK ENABLE
                 @ RCC Base address = 0x4002 3800
@@ -236,9 +237,16 @@
             USART_SEND_NUM R0
             USART_SEND "\r\n"
 
-            BL mpu6050_init
+            @ BL mpu6050_init
+
+            vmov S0,R1
+
+            BL pwm_init
 
             BL main
+
+            hlt:
+                B hlt
 
             ACCEL_LOOP:
                 SYSTICK_SLEEP 1000
@@ -334,3 +342,10 @@
                 POP {R3, R4, R5}
                 BX LR
 
+        .global HARD_FAULT
+        .type HARD_FAULT, %function
+        .thumb_func
+            HARD_FAULT:
+                MOV R0, R13
+                USART_SEND "HARD FAULT\r\n"
+                B exce_HARD_FAULT
