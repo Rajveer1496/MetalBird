@@ -6,59 +6,48 @@ extern void motor_set(uint16_t * motor_throttle);
 extern uint16_t dshot_frame(uint16_t throttle,int telem);
 extern volatile uint32_t systick_timer;
 
+void debug_break(void){
+    return;
+}
+
+void speed_inc(uint16_t * motor_throttle, int * dir){
+    if(*dir == 0){ //decrease speed
+        if(motor_throttle[0] <= 48u) *dir = 1;
+        else{
+            for(int i=0;i<4;i++){
+                motor_throttle[i] -=1;
+            }
+        }
+    }else if(*dir == 1){ // increase speed
+        if(motor_throttle[0] >= 2047u) *dir = 0;
+        else{
+            for(int i=0;i<4;i++){
+                motor_throttle[i] +=1;
+            }
+        }
+    }
+    motor_set(motor_throttle);
+}
+
 void main(void){
     usart1_str_send("In Main function\r\n");
+
+    uint16_t init_throttle[4] = {0};
+    motor_set(init_throttle);
 
     uint32_t temp=0;
     // while(1);
     temp = systick_timer;
-    while((systick_timer - temp) < 5000);
+    while((systick_timer - temp) < 4000);
     uint16_t motor_throttle1[4] = {48,48,48,48};
-    uint16_t motor_throttle2[4] = {250,250,250,250};
-    uint16_t motor_throttle3[4] = {500,500,500,500};
-    uint16_t motor_throttle4[4] = {750,750,750,750};
+
+    int dir = 1;
+    
     while(1){
         temp = systick_timer;
-        while((systick_timer - temp) < 2000);
-        motor_set(motor_throttle1);
-        usart1_str_send("MOTOR SET TO 48\r\n");
-        GPIOB->BSRR = (1u<<13);
-        temp = systick_timer;
-        while((systick_timer - temp) < 2000);
-        motor_set(motor_throttle2);
-        usart1_str_send("MOTOR SET TO 250\r\n");
-        GPIOB->BSRR = (1u<<(13+16));
-        temp = systick_timer;
-        while((systick_timer - temp) < 2000);
-        motor_set(motor_throttle3);
-        usart1_str_send("MOTOR SET TO 500\r\n");
-        GPIOB->BSRR = (1u<<13);
-        temp = systick_timer;
-        while((systick_timer - temp) < 2000);
-        motor_set(motor_throttle4);
-        usart1_str_send("MOTOR SET TO 750\r\n");
-        GPIOB->BSRR = (1u<<(13+16));
+        while((systick_timer - temp) < 5);
+        speed_inc(motor_throttle1,&dir);
     }
-
-    // usart1_str_send("Throttle = 0, Telem = 0 : Frame = ");
-    // usart1_num_send(dshot_frame(0,0));
-    // usart1_str_send("\r\n");
-
-    // usart1_str_send("Throttle = 48, Telem = 0 : Frame = ");
-    // usart1_num_send(dshot_frame(48,0));
-    // usart1_str_send("\r\n");
-
-    // usart1_str_send("Throttle = 48, Telem = 1 : Frame = ");
-    // usart1_num_send(dshot_frame(48,1));
-    // usart1_str_send("\r\n");
-
-    // usart1_str_send("Throttle = 1046, Telem = 0 : Frame = ");
-    // usart1_num_send(dshot_frame(1046,0));
-    // usart1_str_send("\r\n");
-
-    // usart1_str_send("Throttle = 2047, Telem = 0 : Frame = ");
-    // usart1_num_send(dshot_frame(2047,0));
-    // usart1_str_send("\r\n");
 
     return;
 }

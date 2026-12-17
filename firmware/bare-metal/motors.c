@@ -57,7 +57,8 @@
 // DMA sends one by one elements of array each period to CCR to send the throttle command to ESC
 
 #define TIM1_DMAR 0x4001004C
-#define ESC_FRAME_ELEMENTS 80u
+#define ESC_FRAME_ELEMENTS 128u
+#define ZERO_ESC_FRAME_ELEMENTS 64u
 
 volatile uint32_t ESC_frame0[ESC_FRAME_ELEMENTS]; // [Motor 1][Motor 2][Motor 3][Motor 4][Motor 1][Motor 2][Motor 3][Motor 4][Motor 1].....
 volatile uint32_t ESC_frame1[ESC_FRAME_ELEMENTS]; //   Bit-0    Bit-0    Bit-0    Bit-0    Bit-1    Bit-1    Bit-1    Bit-1    Bit-2
@@ -84,8 +85,10 @@ int TIM1_UP_DMA_init(void){
         return 1;
     }
 
-    uint16_t init_throttle[4] = {0};
-    motor_set(init_throttle);
+    for(int i=0;i<ESC_FRAME_ELEMENTS;i++){
+        ESC_frame0[i] = 0;
+        ESC_frame1[i] = 0;
+    }
 
     // 3. Configure TIM1 for DMA
     TIM1->DCR = ((0x3 << 8) | (0xD)); // DBL=3 (4 bursts), DBA=0xD (TIMx_CCR1)
@@ -111,11 +114,11 @@ void motor_set(uint16_t * motor_throttle){ // uint16_t motor_throttle[4]
     uint32_t ESC_values[4][16];
 
     for(int i=0;i<4;i++){
-        for(int j=16; j>0; j--){
+        for(int j=15; j>=0; j--){ // ESC takes MSB as first input
             if(throttle_frame[i] & (1<<j)){
-                ESC_values[i][j] = 210u;
+                ESC_values[i][15-j] = 210u;
             }else{
-                ESC_values[i][j] = 105u;
+                ESC_values[i][15-j] = 105u;
             }
         }
     }
@@ -128,7 +131,20 @@ void motor_set(uint16_t * motor_throttle){ // uint16_t motor_throttle[4]
             ESC_frame0[i+2] = ESC_values[2][i/4];
             ESC_frame0[i+3] = ESC_values[3][i/4];
         }
-        for(int i=0;i<16;i++)ESC_frame0[i+64] = 0;
+        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame0[i+64] = 0;
+
+        // usart1_str_send("MEM 0 WRITE\r\n");
+
+        while((DMA2->STREAM[5].CR & (0x1 << 19))); // Wait till memory target switches to Memory 0 so we can update Memory 1 too
+        // usart1_str_send("MEM 0 Write done. MEM 1 Write\r\n");
+        for(int i=0; i<64; i+=4){
+            ESC_frame1[i] = ESC_values[0][i/4];
+            ESC_frame1[i+1] = ESC_values[1][i/4];
+            ESC_frame1[i+2] = ESC_values[2][i/4];
+            ESC_frame1[i+3] = ESC_values[3][i/4];
+        }
+        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame1[i+64] = 0;
+
     }else{
         // The current target memory is Memory 0 : write to Memory 1
         for(int i=0; i<64; i+=4){
@@ -137,7 +153,19 @@ void motor_set(uint16_t * motor_throttle){ // uint16_t motor_throttle[4]
             ESC_frame1[i+2] = ESC_values[2][i/4];
             ESC_frame1[i+3] = ESC_values[3][i/4];
         }
-        for(int i=0;i<16;i++)ESC_frame1[i+64] = 0;
+        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame1[i+64] = 0;
+
+        // usart1_str_send("MEM 1 WRITE\r\n");
+
+        while(!(DMA2->STREAM[5].CR & (0x1 << 19))); // Wait till memory target switches to Memory 1 so we can update Memory 0 too
+        // usart1_str_send("MEM 1 Write done. MEM 0 Write\r\n");
+        for(int i=0; i<64; i+=4){
+            ESC_frame0[i] = ESC_values[0][i/4];
+            ESC_frame0[i+1] = ESC_values[1][i/4];
+            ESC_frame0[i+2] = ESC_values[2][i/4];
+            ESC_frame0[i+3] = ESC_values[3][i/4];
+        }
+        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame0[i+64] = 0;
     }
     return;
 }
