@@ -26,7 +26,8 @@ provides for a more accurate clock source
         mpu6050_init:
             PUSH {R0-R5}
             MPU6050_RECEIVE MPU6050_WHO_AM_I
-            CMP R0, #(0x68)
+            @ CMP R0, #(0x68)
+            CMP R0, #(0x70) @ MPU - 6500
             BNE mpu6050_init_fail
 
             MOV R0, #(0x80) @ 7th bit set -> reset

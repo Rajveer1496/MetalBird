@@ -216,26 +216,26 @@
             LDR R0, =(0xDEADBEEF)
             USART_SEND_NUM R0
 
-            @ USART_SEND "Before I2C init\r\n"
+            USART_SEND "\r\nBefore I2C init\r\n"
             BL i2c_init
 
-            @ USART_SEND "After I2C init\r\n"
+            USART_SEND "After I2C init\r\n"
 
             
             @ READ WHO AM I
-            MPU6050_RECEIVE 0x75
-            USART_SEND "WHO AM I: "
-            USART_SEND_NUM R0
-            USART_SEND "\r\n"
+            @ MPU6050_RECEIVE 0x75
+            @ USART_SEND "WHO AM I: "
+            @ USART_SEND_NUM R0
+            @ USART_SEND "\r\n"
 
-            MOV R0, #(0xA5)
-            MPU6050_SEND R0 0x19
-            SYSTICK_SLEEP 1000
+            @ MOV R0, #(0xA5)
+            @ MPU6050_SEND R0 0x19
+            @ SYSTICK_SLEEP 1000
 
-            MPU6050_RECEIVE 0x19
-            USART_SEND "VALUE CHECK: "
-            USART_SEND_NUM R0
-            USART_SEND "\r\n"
+            @ MPU6050_RECEIVE 0x19
+            @ USART_SEND "VALUE CHECK: "
+            @ USART_SEND_NUM R0
+            @ USART_SEND "\r\n"
 
             @ BL mpu6050_init
 
@@ -243,7 +243,7 @@
 
             BL pwm_init
 
-            BL main
+            BL mainn
 
             hlt:
                 B hlt

@@ -85,7 +85,7 @@ int TIM1_UP_DMA_init(void){
         return 1;
     }
 
-    for(int i=0;i<ESC_FRAME_ELEMENTS;i++){
+    for(uint32_t i=0;i<ESC_FRAME_ELEMENTS;i++){
         ESC_frame0[i] = 0;
         ESC_frame1[i] = 0;
     }
@@ -131,7 +131,7 @@ void motor_set(uint16_t * motor_throttle){ // uint16_t motor_throttle[4]
             ESC_frame0[i+2] = ESC_values[2][i/4];
             ESC_frame0[i+3] = ESC_values[3][i/4];
         }
-        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame0[i+64] = 0;
+        for(uint32_t i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame0[i+64] = 0;
 
         // usart1_str_send("MEM 0 WRITE\r\n");
 
@@ -143,7 +143,7 @@ void motor_set(uint16_t * motor_throttle){ // uint16_t motor_throttle[4]
             ESC_frame1[i+2] = ESC_values[2][i/4];
             ESC_frame1[i+3] = ESC_values[3][i/4];
         }
-        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame1[i+64] = 0;
+        for(uint32_t i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame1[i+64] = 0;
 
     }else{
         // The current target memory is Memory 0 : write to Memory 1
@@ -153,7 +153,7 @@ void motor_set(uint16_t * motor_throttle){ // uint16_t motor_throttle[4]
             ESC_frame1[i+2] = ESC_values[2][i/4];
             ESC_frame1[i+3] = ESC_values[3][i/4];
         }
-        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame1[i+64] = 0;
+        for(uint32_t i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame1[i+64] = 0;
 
         // usart1_str_send("MEM 1 WRITE\r\n");
 
@@ -165,7 +165,7 @@ void motor_set(uint16_t * motor_throttle){ // uint16_t motor_throttle[4]
             ESC_frame0[i+2] = ESC_values[2][i/4];
             ESC_frame0[i+3] = ESC_values[3][i/4];
         }
-        for(int i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame0[i+64] = 0;
+        for(uint32_t i=0;i<ZERO_ESC_FRAME_ELEMENTS;i++)ESC_frame0[i+64] = 0;
     }
     return;
 }

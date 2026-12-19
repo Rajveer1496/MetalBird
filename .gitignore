@@ -17,5 +17,9 @@ firmware/bare-metal/study
 *.bin
 *.elf
 *.o
+*.venv
 /firmware/.vscode
 /firmware/Metal-Bird/build
+MetalBird/.history/
+/radio
+DRIVE_SYSTEM.md

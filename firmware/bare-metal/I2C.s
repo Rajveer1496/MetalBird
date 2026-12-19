@@ -218,6 +218,8 @@ Controller receiver:
             ORR R1, R2
             STR R1, [R0]
 
+            DSB
+
             REG_CHECK "GPIOB_BASE + GPIO_PUPDR" "0x3 << 6 | 0x3 << 20" "0x1 << 6 | 0x1 << 20"
 
             @ 2. set speed with GPIOB_OSPEEDR
@@ -228,6 +230,7 @@ Controller receiver:
             LDR R2, =(0x3 << 6 | 0x3 << 20)
             ORR R1, R2
             STR R1, [R0]
+            DSB
 
             REG_CHECK "GPIOB_BASE + GPIO_OSPEEDR" "0x3 << 6 | 0x3 << 20" "0x3 << 6 | 0x3 << 20"
 
@@ -239,6 +242,7 @@ Controller receiver:
             LDR R2, =(1<<3 | 1<<10)
             ORR R1, R2
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "GPIOB_BASE + GPIO_OTYPER" "1<<3 | 1<<10" "1<<3 | 1<<10"
 
@@ -254,6 +258,7 @@ Controller receiver:
             LDR R2, =(0x2 << 6 | 0x2 << 20)
             ORR R1, R2
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "GPIOB_BASE + GPIO_MODER" "0x3<< 6 | 0x3 << 20" "0x2 << 6 | 0x2 << 20"
 
@@ -267,6 +272,7 @@ Controller receiver:
             BIC R1, R1, #(0xF << 12)
             ORR R1, R1, #(0x9 << 12)
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "GPIOB_BASE + GPIO_AFRL" "0xF << 12" "0x09 << 12" 
 
@@ -275,10 +281,11 @@ Controller receiver:
             BIC R1, R1, #(0xF << 8)
             ORR R1, R1, #(0X4 << 8)
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "GPIOB_BASE + GPIO_AFRH" "0xF << 8" "0X4 << 8" 
 
-        @ ------------------------------------------------------- BUGGGGGG (if no wait it will not work)
+            @ ------------------------------------------------------- BUGGGGGG (if no wait it will not work)
             SYSTICK_SLEEP 10
 
             @ Enable I2C2 clock with RCC_APB1ENR
@@ -287,6 +294,7 @@ Controller receiver:
             LDR R1, [R0]
             ORR R1, #(1 << 22)
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "RCC_BASE + RCC_APB1ENR" "1 << 22" "1 << 22"
 
@@ -299,6 +307,7 @@ Controller receiver:
             BIC R1, R1, #(0x3F)
             ORR R1, R1, #(0x2A)
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "I2C2_BASE + I2C_CR2" "0x3F" "0x2A"
 
@@ -314,6 +323,7 @@ Controller receiver:
             LDR R2, =(1<<15 | 0x23)
             ORR R1, R2
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "I2C2_BASE + I2C_CCR" "0x1<<15 | 0x1<<14 | 0xFFF" "1<<15 | 0x23"
 
@@ -326,6 +336,7 @@ Controller receiver:
             BIC R1, #(0x3F)
             ORR R1, #(0xD)
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "I2C2_BASE + I2C_TRISE" "0x3F" "0xD"
 
@@ -335,6 +346,7 @@ Controller receiver:
             LDR R1, [R0]
             ORR R1, R1, #(0x1 << 10)
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "I2C2_BASE + I2C_CR1" "0x1 << 10" "0x1 << 10" "ENABLE ACK"
 
@@ -344,6 +356,7 @@ Controller receiver:
             LDR R1, [R0]
             ORR R1, #(0x1)
             STR R1, [R0]
+            DSB
 
             @ REG_CHECK "I2C2_BASE + I2C_CR1" "0x1" "0x1"
 
@@ -354,6 +367,7 @@ Controller receiver:
                     LDR R1, [R0]
                     ORR R1, R1, #(1<<8)
                     STR R1, [R0]
+                    DSB
 
                     @ UDEBUG "START BIT TEST IN I2C2 INIT"
 
@@ -602,7 +616,7 @@ Controller receiver:
             ORR R1, R1, #(0x1 << 10)
             STR R1, [R0]
 
-        @ 1. Send MPU6050 Register address
+            @ 1. Send MPU6050 Register address
 
             @ Set the START bit in the I2C_CR1 register to generate a Start condition
             I2C2_SET_START_BIT
@@ -617,7 +631,9 @@ Controller receiver:
             @ Send MPU6050's Register in I2C_DR
             I2C2_DR_WRITE R8 "i2c_mpu6050_receive_done"
 
-        @ 2. Reading from MPU6050
+
+
+            @ 2. Reading from MPU6050
 
             @ Set the START bit in the I2C_CR1 register to generate a Start condition
             I2C2_SET_START_BIT

@@ -9,7 +9,7 @@ ASMFLAGS = -g -mcpu=cortex-m4 -mthumb
 CFLAGS = -c -mcpu=cortex-m4 -Wall -Wextra -lgcc -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -O0 -g
 
 # Files
-OBJS = vector.o usart_debug.o I2C.o mpu6050.o pwm.o startup.o main.o exception.o motors.o
+OBJS = vector.o usart_debug.o I2C.o pwm.o startup.o main.o exception.o motors.o I2C_c.o mpu6500.o
 
 all : $(PROGRAM_BIN)
 
@@ -18,6 +18,12 @@ $(PROGRAM_BIN) : program.elf
 
 program.elf : $(OBJS)
 	arm-none-eabi-ld -T linker.ld $(OBJS) -o $@
+
+mpu6500.o : mpu6500.c
+	$(GCC) $(CFLAGS) $< -o $@
+
+I2C_c.o : I2C_c.c
+	$(GCC) $(CFLAGS) $< -o $@
 
 motors.o : motors.c
 	$(GCC) $(CFLAGS) $< -o $@
@@ -34,8 +40,8 @@ startup.o : startup.c
 pwm.o : pwm.s
 	$(ASM) $(ASMFLAGS) $< -o $@
 
-mpu6050.o : mpu6050.s
-	$(ASM) $(ASMFLAGS) $< -o $@
+# mpu6050.o : mpu6050.s
+# 	$(ASM) $(ASMFLAGS) $< -o $@
 
 I2C.o : I2C.s
 	$(ASM) $(ASMFLAGS) $< -o $@
