@@ -126,6 +126,16 @@ typedef struct {
     DMA_Stream_t STREAM[8];
 } DMAx_t;
 
+typedef struct{
+    volatile uint32_t ISER[8];
+    volatile uint32_t ICER[8];
+    volatile uint32_t ISPR[8];
+    volatile uint32_t ICPR[8];
+    volatile uint32_t IABR[8];
+    volatile uint32_t IPR[60];
+    volatile uint32_t STIR;
+} NVIC_t;
+
 #define DMA1    ((DMAx_t *) 0x40026000)
 #define DMA2    ((DMAx_t *) 0x40026400)
 
@@ -136,5 +146,7 @@ typedef struct {
 #define USART2 ((USART_t *)0x40004400u)
 #define I2C2 ((I2C_t *)0x40005800u)
 #define TIM1 ((TIMx_t *)0x40010000u)
+
+#define NVIC ((NVIC_t *)0xE000E100u)
 
 #endif

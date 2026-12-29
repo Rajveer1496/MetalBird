@@ -21,7 +21,13 @@
     .word exce_PendSV+1
     .word exce_Systick+1
 
-    .rept 86                     @ IRQ0 ... IRQ85
+    .rept 38                     @ IRQ0 ... IRQ85
+    .word Default_IRQ+1
+    .endr
+
+    .word usart2_interrupt+1    @ IRQ38 ELRS Reciver
+
+    .rept 47                     @ IRQ0 ... IRQ85
     .word Default_IRQ+1
     .endr
 

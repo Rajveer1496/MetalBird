@@ -13,6 +13,7 @@ extern void i2c2_write(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t * data, int 
 extern void mpu6500_init();
 extern uint8_t usart2_recive_byte();
 extern uint8_t elrs_byte;
+extern volatile uint8_t elrs_frames[23];
 
 void debug_break(void){
     return;
@@ -77,9 +78,15 @@ void mainn(void){
         // usart1_str_send("\r\n");
 
         systick_delay(100);
+        CLEAR_USART
+        for(int i=0;i<23;i++){
+            usart1_num_send(elrs_frames[i]);
+            usart1_str_send("\r\n");
+        }
 
-        usart1_num_send(elrs_byte);
-        usart1_str_send("\r\n");
+
+        // usart1_num_send(elrs_byte);
+        // usart1_str_send("\r\n");
     }
     
 

@@ -36,6 +36,39 @@
 
 volatile uint8_t elrs_byte;
 
+
+volatile uint8_t elrs_sync=0;
+volatile uint8_t read_data=0;
+volatile uint8_t elrs_frames[23];
+void usart2_interrupt(){
+    uint8_t DR_VALUE = USART2->DR;
+
+    if(read_data != 0){
+        read_data--;
+        elrs_frames[read_data] = DR_VALUE;
+        return;
+    }
+
+    if(elrs_sync == 1){
+        if(DR_VALUE == 0x18){ // its a data frame
+            read_data = 0x17;
+            // TODO: tell DMA to read next bytes (When DMA finishes -> re enable USART2 interrupt)
+            elrs_sync=0;
+            return;
+        }else{
+            elrs_sync=0;
+            return;
+        }
+    }
+
+    if(DR_VALUE == 0xC8){
+        elrs_sync = 1;
+        return;
+    }
+
+    return;
+}
+
 void usart2_init(){
     // Enable GPIOA clock in RCC_AHB1ENR
     RCC->AHB1ENR |= (0x1);
@@ -64,31 +97,37 @@ void usart2_init(){
     // Program the number of stop bits in CR2
     USART2->CR2 &= (~(0x3<<12));
 
-    // Setup DMA
-        // Configure DMA1 , STREAM 5 (for Rx), CHANNEL 4
+    // // Setup DMA
+    //     // Configure DMA1 , STREAM 5 (for Rx), CHANNEL 4
         
-        // 1. Enable DMA1 clock
-        RCC->AHB1ENR |= (0x1<<21);
-        __asm__ ("DSB");
+    //     // 1. Enable DMA1 clock
+    //     RCC->AHB1ENR |= (0x1<<21);
+    //     __asm__ ("DSB");
 
-        // 2. Configure DMA
-        DMA1->STREAM[5].PAR = USART2_DR;
-        elrs_byte=0;
-        DMA1->STREAM[5].M0AR = (uint32_t)(&elrs_byte);
-        DMA1->STREAM[5].NDTR = 0x1;
+    //     // 2. Configure DMA
+    //     DMA1->STREAM[5].PAR = USART2_DR;
+    //     elrs_byte=0;
+    //     DMA1->STREAM[5].M0AR = (uint32_t)(&elrs_byte);
+    //     DMA1->STREAM[5].NDTR = 0x1;
 
-        // 3. Configure stream in circular mode by CIRC bit in the DMA_SxCR
-            //Set Very High priority
-            //Select channel in CHSEL[2:0] bits in the DMA_SxCR
-            //Configure Direction of transfer using the DIR[1:0] bits in the DMA_SxCR (PAR->MEM at reset)
-            //Configure data width (programmed in the PSIZE or MSIZE bits in the DMA_SxCR) (ALREADY 8 bits by reset)
-            //Enable stream by setting the EN bit in the DMA_SxCR
+    //     // 3. Configure stream in circular mode by CIRC bit in the DMA_SxCR
+    //         //Set Very High priority
+    //         //Select channel in CHSEL[2:0] bits in the DMA_SxCR
+    //         //Configure Direction of transfer using the DIR[1:0] bits in the DMA_SxCR (PAR->MEM at reset)
+    //         //Configure data width (programmed in the PSIZE or MSIZE bits in the DMA_SxCR) (ALREADY 8 bits by reset)
+    //         //Enable stream by setting the EN bit in the DMA_SxCR
         
-        DMA1->STREAM[5].CR = (0x4<<25 | 0x3<<16 | 0x1<<8 | 0x1);
-        
-    //Enable DMAR Bit in USART2_CR3
-    USART2->CR3 |= (0x1<<6);
+    //     DMA1->STREAM[5].CR = (0x4<<25 | 0x3<<16 | 0x1<<8 | 0x1);
 
+    // //Enable DMAR Bit in USART2_CR3
+    // USART2->CR3 |= (0x1<<6);
+
+
+    // Enable IRQ 38 (USART2 global interrupt )
+    NVIC->ISER[1] |= (0x1 << 6);
+
+    // Enable Interrupt for RXNE in CR1
+    USART2->CR1 |= (0x1<<5);
 
                 // @ 5. set Baud rate with USART_BRR register.
                 //     @ For 420000 baud rate at 42 Mhz : Mantissa = 6, fraction = 4
