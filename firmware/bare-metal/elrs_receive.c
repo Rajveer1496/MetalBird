@@ -32,6 +32,10 @@
         @ Set Moder to alternate function with GPIOA_MODER
 */
 
+#define USART2_DR 0x40004404
+
+volatile uint8_t elrs_byte;
+
 void usart2_init(){
     // Enable GPIOA clock in RCC_AHB1ENR
     RCC->AHB1ENR |= (0x1);
@@ -59,6 +63,32 @@ void usart2_init(){
 
     // Program the number of stop bits in CR2
     USART2->CR2 &= (~(0x3<<12));
+
+    // Setup DMA
+        // Configure DMA1 , STREAM 5 (for Rx), CHANNEL 4
+        
+        // 1. Enable DMA1 clock
+        RCC->AHB1ENR |= (0x1<<21);
+        __asm__ ("DSB");
+
+        // 2. Configure DMA
+        DMA1->STREAM[5].PAR = USART2_DR;
+        elrs_byte=0;
+        DMA1->STREAM[5].M0AR = (uint32_t)(&elrs_byte);
+        DMA1->STREAM[5].NDTR = 0x1;
+
+        // 3. Configure stream in circular mode by CIRC bit in the DMA_SxCR
+            //Set Very High priority
+            //Select channel in CHSEL[2:0] bits in the DMA_SxCR
+            //Configure Direction of transfer using the DIR[1:0] bits in the DMA_SxCR (PAR->MEM at reset)
+            //Configure data width (programmed in the PSIZE or MSIZE bits in the DMA_SxCR) (ALREADY 8 bits by reset)
+            //Enable stream by setting the EN bit in the DMA_SxCR
+        
+        DMA1->STREAM[5].CR = (0x4<<25 | 0x3<<16 | 0x1<<8 | 0x1);
+        
+    //Enable DMAR Bit in USART2_CR3
+    USART2->CR3 |= (0x1<<6);
+
 
                 // @ 5. set Baud rate with USART_BRR register.
                 //     @ For 420000 baud rate at 42 Mhz : Mantissa = 6, fraction = 4

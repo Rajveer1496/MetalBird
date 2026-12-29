@@ -12,6 +12,7 @@ extern void i2c2_write_byte(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t data);
 extern void i2c2_write(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t * data, int dataLen);
 extern void mpu6500_init();
 extern uint8_t usart2_recive_byte();
+extern uint8_t elrs_byte;
 
 void debug_break(void){
     return;
@@ -77,7 +78,7 @@ void mainn(void){
 
         systick_delay(100);
 
-        usart1_num_send(usart2_recive_byte());
+        usart1_num_send(elrs_byte);
         usart1_str_send("\r\n");
     }
     
