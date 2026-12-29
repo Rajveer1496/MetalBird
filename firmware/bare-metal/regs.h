@@ -130,8 +130,10 @@ typedef struct {
 #define DMA2    ((DMAx_t *) 0x40026400)
 
 #define GPIOB ((GPIO_t *)0x40020400u)
+#define GPIOA ((GPIO_t *)0x40020000u)
 #define RCC ((RCC_t *)0x40023800u)
 #define USART1 ((USART_t *)0x40011000u)
+#define USART2 ((USART_t *)0x40004400u)
 #define I2C2 ((I2C_t *)0x40005800u)
 #define TIM1 ((TIMx_t *)0x40010000u)
 

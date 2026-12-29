@@ -9,7 +9,7 @@ ASMFLAGS = -g -mcpu=cortex-m4 -mthumb
 CFLAGS = -c -mcpu=cortex-m4 -Wall -Wextra -lgcc -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -O0 -g
 
 # Files
-OBJS = vector.o usart_debug.o I2C.o pwm.o startup.o main.o exception.o motors.o I2C_c.o mpu6500.o
+OBJS = vector.o usart_debug.o I2C.o pwm.o startup.o main.o exception.o motors.o I2C_c.o mpu6500.o elrs_receive.o
 
 all : $(PROGRAM_BIN)
 
@@ -18,6 +18,9 @@ $(PROGRAM_BIN) : program.elf
 
 program.elf : $(OBJS)
 	arm-none-eabi-ld -T linker.ld $(OBJS) -o $@
+
+elrs_receive.o : elrs_receive.c
+	$(GCC) $(CFLAGS) $< -o $@
 
 mpu6500.o : mpu6500.c
 	$(GCC) $(CFLAGS) $< -o $@
@@ -75,6 +78,17 @@ gdb: program.elf $(PROGRAM_BIN)
 	kgx -- bash -c "st-util; exec bash" &
 	sleep 1
 	kgx -- bash -c "gdb -x mb.gdb program.elf; exec bash" &
+
+pydebug: program.elf $(PROGRAM_BIN)
+	st-flash write $(PROGRAM_BIN) 0x08000000
+	sleep 1
+	st-flash reset
+	sleep 1
+	kgx -- bash -c "st-util; exec bash" &
+	sleep 1
+	kgx -- bash -c "gdb -q -x ~/Projects/MetalBird/firmware/pydebug/step1.py ~/Projects/MetalBird/firmware/bare-metal/program.elf; exec bash" &
+# 	sleep 1
+# 	kgx -- bash -c "cd ~/Projects/MetalBird/firmware/pydebug && .venv/bin/python live_plot.py; exec bash" &
 
 reset:
 	st-flash reset

@@ -750,7 +750,7 @@
       {
         "filename": "MetalBird.kicad_sch",
         "name": "MetalBird",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "883a9ca3-f572-4a21-acce-bb921b8002d3"
       }
     ],
     "used_designators": "",
@@ -759,7 +759,7 @@
   "sheets": [
     [
       "883a9ca3-f572-4a21-acce-bb921b8002d3",
-      "Root"
+      "MetalBird"
     ]
   ],
   "text_variables": {},

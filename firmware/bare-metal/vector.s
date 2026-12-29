@@ -243,6 +243,10 @@
 
             BL pwm_init
 
+            @ BL mpu6500_init
+
+            BL usart2_init
+
             BL mainn
 
             hlt:

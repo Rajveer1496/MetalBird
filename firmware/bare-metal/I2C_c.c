@@ -44,6 +44,8 @@ void i2c2_write(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t * data, int dataLen
 
     // 6. Send Stop condition
     I2C2->CR1 |= (0x1 << 9); // Set STOP bit
+    while (I2C2->CR1 & (1u << 9));      // STOP bit cleared by hardware = stop condition 
+
     return;
 }
 
@@ -103,7 +105,7 @@ uint8_t i2c2_read(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t * data, int dataL
 
     // 2. Set START condition
     I2C2->CR1 |= (0x1<<8);
-    systick_delay(5u);
+    // systick_delay(5u);
     // usart1_str_send("DEBUG\r\n"); //???????????????? symptoms: without a delay it gets stuck not on the while but
     while(!(I2C2->SR1 & 0x1)); // Wait for START condition to GENERATE (TODO: Can Hang forever)
 
@@ -146,6 +148,8 @@ uint8_t i2c2_read(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t * data, int dataL
         while(!(I2C2->SR1 & (0x1 << 6)));  // TODO: Can Hang
         uint8_t data8 = (uint8_t)((I2C2->DR)&0xFF);
         I2C2->CR1 |= (0x1 << 9); // Set STOP bit
+        while (I2C2->CR1 & (1u << 9));      // STOP bit cleared by hardware = stop condition 
+
         return data8;
     }
 
@@ -161,6 +165,8 @@ uint8_t i2c2_read(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t * data, int dataL
         // 11. Read data from DR register
         data[i] = (uint8_t)((I2C2->DR)&0xFF);
     }
+
+    while (I2C2->CR1 & (1u << 9));      // STOP bit cleared by hardware = stop condition 
     
     return 0;
 }

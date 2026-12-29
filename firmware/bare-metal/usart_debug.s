@@ -42,7 +42,9 @@
     .global usart_debug_init
     .type usart_debug_init, %function
     .thumb_func
-        usart_debug_init:                  
+        usart_debug_init: 
+
+            @ Make sure AHB1 Bus is enabled                 
             
             @ Pull up Rx with GPIOB_PUPDR
                 @ GPIOB base address = 0x4002 0400

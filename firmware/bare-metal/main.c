@@ -11,6 +11,7 @@ extern uint8_t i2c2_read_byte(uint8_t SlaveAddr, uint8_t SlaveReg);
 extern void i2c2_write_byte(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t data);
 extern void i2c2_write(uint8_t SlaveAddr, uint8_t SlaveReg, uint8_t * data, int dataLen);
 extern void mpu6500_init();
+extern uint8_t usart2_recive_byte();
 
 void debug_break(void){
     return;
@@ -55,26 +56,29 @@ void mainn(void){
     //     speed_inc(motor_throttle1,&dir);
     // }
 
-    mpu6500_init();
+    // mpu6500_init();
 
     while(1){
-        CLEAR_USART
+        // CLEAR_USART
 
-        uint8_t values[14];
-        i2c2_read(0x68,0x3B,values,14);
+        // uint8_t values[14];
+        // i2c2_read(0x68,0x3B,values,14);
 
-        for(int i=0;i<14;i++){
-            usart1_num_send(values[i]);
-            usart1_str_send("\r\n");
-        }
+        // for(int i=0;i<14;i++){
+        //     usart1_num_send(values[i]);
+        //     usart1_str_send("\r\n");
+        // }
 
+        // usart1_str_send("\r\n");
+        // usart1_num_send(i2c2_read_byte(0x68,0x3B));
+        // usart1_str_send("\r\n");
+        // usart1_num_send(i2c2_read_byte(0x68,0x45));
+        // usart1_str_send("\r\n");
+
+        systick_delay(100);
+
+        usart1_num_send(usart2_recive_byte());
         usart1_str_send("\r\n");
-        usart1_num_send(i2c2_read_byte(0x68,0x3B));
-        usart1_str_send("\r\n");
-        usart1_num_send(i2c2_read_byte(0x68,0x45));
-        usart1_str_send("\r\n");
-
-        systick_delay(50);
     }
     
 
