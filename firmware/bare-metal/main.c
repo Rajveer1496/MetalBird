@@ -14,6 +14,7 @@ extern void mpu6500_init();
 extern uint8_t usart2_recive_byte();
 extern uint8_t elrs_byte;
 extern volatile uint16_t elrs_data[16];
+extern volatile uint32_t ore_count;
 
 void debug_break(void){
     return;
@@ -87,6 +88,8 @@ void mainn(void){
             usart1_num_send(elrs_data[i]);
             usart1_str_send("\r\n");
         }
+        usart1_str_send("\r\n");
+        usart1_num_send(ore_count);
 
 
         // usart1_num_send(elrs_byte);
