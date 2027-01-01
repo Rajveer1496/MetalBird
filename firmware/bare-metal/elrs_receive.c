@@ -39,19 +39,41 @@ volatile uint8_t elrs_byte;
 
 volatile uint8_t elrs_sync=0;
 volatile uint8_t read_data=0;
-volatile uint8_t elrs_frames[23];
+volatile uint8_t elrs_frames[24]; // TYPE + DATA(22) + CRC
+volatile uint16_t elrs_data[16] = {0}; // 16 channels each 11 bits
 void usart2_interrupt(){
     uint8_t DR_VALUE = USART2->DR;
 
     if(read_data != 0){
+        elrs_frames[24-read_data] = DR_VALUE;
         read_data--;
-        elrs_frames[read_data] = DR_VALUE;
+        if(read_data==0){ //Build 16 channels data from frames
+        volatile uint8_t * elrs_frames_data = elrs_frames+1;
+            for(int i=0;i<16;i++){
+                int start_bit = i*11;
+                int end_bit = start_bit+10;
+
+                int start_section = start_bit/8;
+                int end_section = end_bit/8;
+
+                int start_offset = start_bit - (start_section*8);
+                int start_no_bits = (8 - start_offset);
+
+                int end_offset = end_bit - (end_section*8);
+
+                if((end_section-start_section) == 1){ // only 2 sections
+                    elrs_data[i] = ((elrs_frames_data[start_section] >> start_offset) | ((elrs_frames_data[end_section] & ~(0xFF<<(end_offset+1)))<<start_no_bits));
+                }else{ // has a middle section
+                    elrs_data[i] = ((elrs_frames_data[start_section] >> start_offset) | (elrs_frames_data[start_section+1]<<start_no_bits) | ((elrs_frames_data[end_section] & ~(0xFF<<(end_offset+1)))<<(start_no_bits+8)));
+                }
+            }
+        }
         return;
     }
 
     if(elrs_sync == 1){
         if(DR_VALUE == 0x18){ // its a data frame
-            read_data = 0x17;
+            read_data = 0x18;
             // TODO: tell DMA to read next bytes (When DMA finishes -> re enable USART2 interrupt)
             elrs_sync=0;
             return;
