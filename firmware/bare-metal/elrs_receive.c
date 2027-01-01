@@ -42,6 +42,10 @@ volatile uint8_t read_data=0;
 volatile uint8_t elrs_frames[24]; // TYPE + DATA(22) + CRC
 volatile uint16_t elrs_data[16] = {0}; // 16 channels each 11 bits
 volatile uint32_t ore_count=0;
+
+// CRC Check
+volatile uint8_t crc = 0x0; //initial
+volatile uint8_t poly = 0xD5;
 void usart2_interrupt(){
     uint32_t status = USART2->SR; // to clear ORE (Overrun happnes when new arriving byte dont has any space)
     if(status & (0x1<<3)) ore_count++;
@@ -49,23 +53,17 @@ void usart2_interrupt(){
 
     if(read_data != 0){
         elrs_frames[24-read_data] = DR_VALUE;
+        crc = crc ^ DR_VALUE;
+        for(int k=0;k<8;k++){
+            if(crc&(0x1<<7)) crc=(crc<<1)^poly;
+            else crc = crc<<1;
+        }
+
         read_data--;
 
         if(read_data==0){ //Build 16 channels data from frames
-
-
-            // CRC Check
-            uint8_t crc = 0x0; //initial
-            uint8_t poly = 0xD5;
-            for(int i=0;i<23;i++){
-                crc = crc ^ elrs_frames[i];
-                for(int k=0;k<8;k++){
-                    if(crc&(0x1<<7)) crc=(crc<<1)^poly;
-                    else crc = crc<<1;
-                }
-            }
             
-            if(!(crc == elrs_frames[23])) return; // CRC check failed
+            if(crc != 0x0) return; // CRC check failed
 
             // 16 channel decoder
             volatile uint8_t * elrs_frames_data = elrs_frames+1;
